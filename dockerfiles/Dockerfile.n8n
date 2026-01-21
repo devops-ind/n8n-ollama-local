@@ -1,0 +1,29 @@
+FROM n8nio/n8n:latest
+
+# Install ca-certificates package to support custom root CAs
+USER root
+
+# Create certificate directory
+RUN mkdir -p /usr/local/share/ca-certificates/
+
+# Copy certificates from certificates directory
+COPY certificates/ /usr/local/share/ca-certificates/
+
+# Update CA certificates bundle
+RUN update-ca-certificates 2>/dev/null || true
+
+# Also add any .pem or .crt files to the system bundle (excluding .gitkeep)
+RUN if ls /usr/local/share/ca-certificates/*.crt 1> /dev/null 2>&1; then \
+        cat /usr/local/share/ca-certificates/*.crt >> /etc/ssl/certs/ca-certificates.crt || true; \
+    fi && \
+    if ls /usr/local/share/ca-certificates/*.pem 1> /dev/null 2>&1; then \
+        cat /usr/local/share/ca-certificates/*.pem >> /etc/ssl/certs/ca-certificates.crt || true; \
+    fi
+
+# Set Node.js to use the system CA bundle
+ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+
+# Switch back to node user
+USER node
+
+EXPOSE 5678

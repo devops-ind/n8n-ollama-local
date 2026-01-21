@@ -1,0 +1,30 @@
+FROM ollama/ollama:latest
+
+# Install ca-certificates and curl for certificate management
+USER root
+
+# Update package manager
+RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/*
+
+# Create certificate directory
+RUN mkdir -p /usr/local/share/ca-certificates/
+
+# Copy certificates from certificates directory
+COPY certificates/ /usr/local/share/ca-certificates/
+
+# Update CA certificates bundle
+RUN update-ca-certificates 2>/dev/null || true
+
+# Also add any .pem or .crt files to the system bundle (excluding .gitkeep)
+RUN if ls /usr/local/share/ca-certificates/*.crt 1> /dev/null 2>&1; then \
+        cat /usr/local/share/ca-certificates/*.crt >> /etc/ssl/certs/ca-certificates.crt || true; \
+    fi && \
+    if ls /usr/local/share/ca-certificates/*.pem 1> /dev/null 2>&1; then \
+        cat /usr/local/share/ca-certificates/*.pem >> /etc/ssl/certs/ca-certificates.crt || true; \
+    fi
+
+# Expose Ollama port
+EXPOSE 11434
+
+ENTRYPOINT ["/bin/ollama"]
+CMD ["serve"]
